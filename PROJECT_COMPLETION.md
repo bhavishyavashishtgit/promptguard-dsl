@@ -1,13 +1,13 @@
-# PromptGuard DSL v1.0.0 completion and packaging status
+# PromptGuard DSL v1.1.0 publication preparation
 
-Status: the v1.0.0 GitHub Release is published. Phase 1 package migration and Phase 2 CLI implementation are complete. PyPI publication has not been confirmed.
+Status: preparing the first PyPI publication as v1.1.0. The v1.0.0 GitHub Release and tag remain unchanged. No v1.1.0 release or publication has been performed.
 
 ## A. Repository
 
 - [x] Existing project and tracked structure audited.
 - [x] Architecture, setup, and project status documented.
 - [x] Existing safe/failing fixture behavior preserved.
-- [x] Backend and frontend versions aligned at 1.0.0.
+- [x] Backend and frontend versions aligned at 1.1.0.
 - [x] Phase 1: installable `promptguard-dsl` distribution and `promptguard_dsl` import package created without duplicating the interpreter.
 - [x] Sample fixtures moved into package data and resolved from the installed package.
 
@@ -47,17 +47,19 @@ Status: the v1.0.0 GitHub Release is published. Phase 1 package migration and Ph
 - [x] LANGUAGE_SPEC, GRAMMAR, CONTRIBUTING, CHANGELOG, and SECURITY added.
 - [x] MIT license added; no LICENSE was present in the tracked repository at audit time.
 - [x] Existing screenshots retained and linked.
-- [x] Package installation and CLI commands documented; PyPI installation is not advertised.
+- [x] Local wheel installation and conditional PyPI installation instructions documented.
 
-## G. Release and packaging status
+## G. v1.1.0 release preparation
 
-- [x] Version consistency and GitHub Pages workflow checked; workflow now runs backend tests and builds the demo frontend before deployment.
-- [x] v1.0.0 GitHub Release published.
-- [x] Wheel and source distribution built and inspected; installed-wheel CLI verified outside the repository checkout.
+- [x] The v1.0.0 GitHub Release remains published; its existing tag is unchanged.
+- [x] Package, API, frontend, test, and documentation version references updated to 1.1.0.
+- [x] Tag-triggered PyPI Trusted Publishing workflow prepared with OIDC and a dedicated `pypi` environment.
+- [ ] First PyPI publication of v1.1.0 (not performed).
+- [ ] v1.1.0 GitHub tag/release (not created).
 - [x] Local FastAPI API and GitHub Pages simulated demo are documented separately.
-- [ ] PyPI publication: not confirmed; no PyPI publication is claimed.
 
 ## Remaining caveats
 
 - The symlink escape test could not execute because symlink creation was denied by the Windows environment; static path traversal/drive checks passed, and the implementation resolves candidate paths before containment checks.
-- `python -m build` and `twine check` were unavailable in the audit environment; wheel and sdist builds succeeded through the existing setuptools backend.
+- Configure the PyPI Trusted Publisher for this repository and `publish-pypi.yml`, and create the GitHub `pypi` environment before the first tagged release.
+- `python -m build` and `twine check` may be unavailable locally; the publishing workflow installs these tools in CI.

@@ -1,6 +1,6 @@
 # PromptGuard DSL language specification
 
-Version: 1.0.0
+Version: 1.1.0
 
 PromptGuard DSL is a restricted declarative format for running two deterministic checks against local fixture files. It is not executable Python or a general-purpose language.
 

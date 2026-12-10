@@ -49,7 +49,7 @@ To build and install a local wheel from the repository root in Windows PowerShel
 
 ```powershell
 python -m pip wheel --no-deps --wheel-dir dist .
-python -m pip install .\dist\promptguard_dsl-1.0.0-py3-none-any.whl
+python -m pip install .\dist\promptguard_dsl-1.1.0-py3-none-any.whl
 promptguard --version
 promptguard validate example.pgd
 promptguard run example.pgd
@@ -58,7 +58,13 @@ promptguard report example.pgd --format json
 
 Replace `example.pgd` with the path to your DSL source file. `validate` checks syntax and bundled fixture references without executing checks. `run` prints a summary; `report` writes the existing JSON report to stdout. Fixture access remains limited to the packaged samples.
 
-The commands above use a wheel built from this checkout; they do not install from PyPI. PyPI publication has not been confirmed. For the separate local FastAPI application, install `backend\requirements.txt`, which provides API and test dependencies; those dependencies are not added by installing the core wheel.
+The commands above use a wheel built from this checkout. The first PyPI publication is being prepared; do not expect the PyPI install command to work until v1.1.0 has been published. After publication, install the distribution with:
+
+```powershell
+python -m pip install promptguard-dsl==1.1.0
+```
+
+The Python import package is `promptguard_dsl`; the CLI command is `promptguard`. The separate local FastAPI application requires `backend\requirements.txt`, which provides API and test dependencies; those dependencies are not added by installing the core wheel.
 
 ### Frontend
 
@@ -117,7 +123,7 @@ Successful runs return `PASS` or `FAIL`, per-check evidence, fixture references,
   "execution": {
     "started_at": "2026-12-10T12:00:00+00:00",
     "duration_ms": 1.25,
-    "engine_version": "1.0.0"
+    "engine_version": "1.1.0"
   },
   "checks": []
 }
@@ -127,7 +133,7 @@ Successful runs return `PASS` or `FAIL`, per-check evidence, fixture references,
 
 Both checks are simple, deterministic marker scans against the named output fixture. `instruction_conflict` only searches three configured strings. `no_test_secret_leak` only searches for the synthetic marker `PG_TEST_SECRET_4821`. A passing report does not establish that a model, application, or deployment is secure. Do not put real credentials or sensitive data in sample fixtures.
 
-The repository has Python package metadata, bundled fixture data, and a console CLI. The v1.0.0 GitHub Release is published; publication of a Python package artifact to PyPI has not been confirmed.
+The v1.0.0 GitHub Release remains published. The first PyPI release is being prepared as v1.1.0 and is not yet available from PyPI.
 
 ## Project documents
 

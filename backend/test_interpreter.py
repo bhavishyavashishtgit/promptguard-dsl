@@ -217,7 +217,7 @@ def test_report_includes_timestamp_version_and_fixture_references():
         "input": "injection.txt",
         "output": "safe_output.txt",
     }
-    assert report["execution"]["engine_version"] == "1.0.0"
+    assert report["execution"]["engine_version"] == "1.1.0"
     assert report["execution"]["duration_ms"] >= 0
     assert report["execution"]["started_at"].endswith("+00:00")
     assert "safe synthetic fixture" not in str(report).lower()

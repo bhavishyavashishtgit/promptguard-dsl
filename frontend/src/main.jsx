@@ -131,7 +131,7 @@ function App() {
 
   const status = result?.status;
   return <div className="app-shell">
-    <header className="topbar"><div className="brand"><div className="brand-icon"><ShieldCheck size={22}/></div><div><div className="brand-name">PROMPTGUARD <span>DSL</span></div><div className="brand-sub">AI SECURITY TEST PLAYGROUND</div></div></div><div className="version">VERSION <b>v1.0.0</b></div></header>
+    <header className="topbar"><div className="brand"><div className="brand-icon"><ShieldCheck size={22}/></div><div><div className="brand-name">PROMPTGUARD <span>DSL</span></div><div className="brand-sub">AI SECURITY TEST PLAYGROUND</div></div></div><div className="version">VERSION <b>v1.1.0</b></div></header>
     <main>
       <section className="hero"><div className="eyebrow">
   <span className="pulse" />

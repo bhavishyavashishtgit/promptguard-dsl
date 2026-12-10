@@ -21,7 +21,7 @@ def test_health_endpoint_reports_current_version():
     assert response.json() == {
         "status": "ok",
         "project": "PromptGuard DSL",
-        "version": "1.0.0",
+        "version": "1.1.0",
     }
 
 
@@ -31,7 +31,7 @@ def test_run_endpoint_returns_structured_execution_report():
     assert response.status_code == 200
     assert response.json()["status"] == "PASS"
     assert response.json()["summary"]["total_checks"] == 1
-    assert response.json()["execution"]["engine_version"] == "1.0.0"
+    assert response.json()["execution"]["engine_version"] == "1.1.0"
 
 
 def test_invalid_dsl_returns_422_without_internal_details():

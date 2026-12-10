@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0 — Unreleased
+
+- Migrated the interpreter into the installable `promptguard_dsl` package and bundled its sample fixtures as package data.
+- Added the `promptguard` CLI for version display, validation, execution, and JSON reports, reusing the existing interpreter.
+- Kept the legacy `promptguard` import path as a compatibility shim for existing API and source-checkout integrations.
+- Added package CI for backend tests, wheel and sdist validation, isolated installed-wheel CLI checks, and artifact retention.
+- Added tag-triggered PyPI publishing through GitHub Actions Trusted Publishing (OIDC); publication has not been performed.
+
 ## 1.0.0 — GitHub Release published
 
 - Hardened fixture path validation, including Windows drive/absolute paths, traversal segments, and resolved symlink escapes.

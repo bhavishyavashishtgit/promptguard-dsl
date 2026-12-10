@@ -14,4 +14,4 @@ Do not include real credentials, personal information, or other sensitive fixtur
 
 ## Supported versions
 
-The v1.0.0 GitHub Release is published. Publication of the Python distribution to PyPI has not been confirmed. A supported-version policy will be established separately.
+The v1.0.0 GitHub Release remains published. Version 1.1.0 is being prepared for the first PyPI publication and is not yet available there. A supported-version policy will be established separately.
