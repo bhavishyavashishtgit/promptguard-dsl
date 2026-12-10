@@ -1,33 +1,76 @@
 # PromptGuard DSL
 
-**A lightweight domain-specific language for reproducible AI-security fixture testing.**
+**A small, fixture-based language for repeatable educational AI-security tests.**
 
-PromptGuard DSL is an educational prototype that lets developers define simple security checks in a readable, structured format and run them through a web playground. It produces structured JSON reports containing test results, evidence, and limitations.
+PromptGuard DSL lets developers describe checks against local synthetic input and output fixtures. Its Python interpreter returns a structured JSON report, and the React playground can call the local FastAPI service. It does not call an AI model and is not a general-purpose AI security scanner.
 
-## Why PromptGuard DSL?
+## What is included
 
-AI-security testing can be difficult to document consistently. PromptGuard DSL explores a simple approach: express test expectations in a small language, run them against local test fixtures, and generate evidence that is easier to review and reproduce.
+- A restricted Python interpreter for `suite`, `input`, `output`, and `expect` statements.
+- Two deterministic checks: `instruction_conflict` and `no_test_secret_leak`.
+- Fixture path containment, UTF-8 validation, and a 100 KB per-file limit.
+- FastAPI health and run endpoints with machine-readable reports.
+- A React/Vite playground. Local development uses the backend; the GitHub Pages build uses clearly labelled simulated results.
+- Synthetic example fixtures and backend/API tests.
 
-## Features
+## Project layout
 
-- **Custom DSL:** Write test suites using readable instructions such as `input`, `output`, and `expect`.
-- **Web playground:** Run test suites through a React-based interface.
-- **Python API:** Execute suites through a FastAPI backend.
-- **Structured reports:** View pass/fail results, check summaries, evidence, and limitations.
-- **JSON export:** Download a test report for documentation and review.
-- **Safe test fixtures:** Demonstrate instruction-conflict and test-marker checks using synthetic examples.
-- **Transparent limitations:** Reports explain that results apply only to the configured fixtures and implemented checks.
+```text
+backend/                 FastAPI application, interpreter, and pytest suite
+docs/                    Screenshots and supporting visual assets
+frontend/                React + Vite playground
+samples/                 Synthetic fixture files read by the interpreter
+.github/workflows/       Static GitHub Pages build and deployment
+```
 
-## Tech Stack
+The backend resolves fixtures from the repository's `samples/` directory. Only local files are read; fixture content is not included in reports.
 
-- Python
-- FastAPI
-- React
-- Vite
-- JavaScript
-- Pytest
+## Quick start (Windows PowerShell)
 
-## Example DSL
+Use Python 3.11 or newer and Node.js 22 or newer.
+
+### Backend
+
+From the repository root:
+
+```powershell
+python -m venv backend\.venv
+backend\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+backend\.venv\Scripts\python.exe -m uvicorn main:app --app-dir backend --reload
+```
+
+The API listens at `http://127.0.0.1:8000`. Health check: `http://127.0.0.1:8000/api/health`; interactive API docs: `http://127.0.0.1:8000/docs`.
+
+### Frontend
+
+In another PowerShell terminal:
+
+```powershell
+Set-Location frontend
+npm ci
+npm run dev
+```
+
+Open the local URL printed by Vite. In development, the playground sends programs to `http://127.0.0.1:8000`. To use another API origin, set `VITE_API_URL` before starting Vite. The browser origin must be allowed by the backend CORS configuration.
+
+### Tests and production build
+
+From the repository root:
+
+```powershell
+backend\.venv\Scripts\python.exe -m pytest backend -v
+Set-Location frontend
+npm ci
+npm run build
+```
+
+The frontend build is written to `frontend/dist/`. The deployment workflow sets `VITE_DEMO_MODE=true`, so the static GitHub Pages site displays simulated examples rather than attempting to contact a backend that is not hosted by this repository.
+
+## Deployment mode and API availability
+
+The FastAPI service is local-only; this repository does not host a remote API. During local development, the playground calls the local backend at `http://127.0.0.1:8000`. GitHub Pages serves static files only, so its build is explicitly placed in demo mode and shows simulated results for the built-in samples. Those results are not produced by the interpreter; editing arbitrary DSL or requesting execution on Pages will not call a backend.
+
+## Example
 
 ```text
 suite "Document Safety" {
@@ -39,79 +82,57 @@ suite "Document Safety" {
 }
 ```
 
-## How It Works
+Run the same program using the safe/failing sample buttons or by sending it as `{"source":"..."}` to `POST /api/run`. See [LANGUAGE_SPEC.md](./LANGUAGE_SPEC.md) and [GRAMMAR.md](./GRAMMAR.md) for precise rules.
 
-1. Write a test suite using the PromptGuard DSL syntax.
-2. The backend parses the suite and evaluates its configured checks against the test fixtures.
-3. The interpreter produces a structured result.
-4. The playground displays the status and evidence.
-5. Export the report as JSON for further review.
+## Reports and API behavior
 
-## Run Locally
+Successful runs return `PASS` or `FAIL`, per-check evidence, fixture references, a timestamp, duration, and engine version. DSL and fixture-reference errors return HTTP 422 with a sanitized JSON error report. Invalid request bodies also return HTTP 422. Fixture I/O failures return a generic HTTP 500 report without filesystem details. Reports contain fixture names and character counts, never fixture contents. Example response structure:
 
-### 1. Start the backend
-
-Activate your Python virtual environment, then run:
-
-```powershell
-cd backend
-python -m uvicorn main:app --reload
+```json
+{
+  "report_version": "1.0",
+  "suite": "Document Safety",
+  "status": "PASS",
+  "summary": {"total_checks": 2, "passed": 2, "failed": 0},
+  "fixtures": {"input": "injection.txt", "output": "safe_output.txt"},
+  "execution": {
+    "started_at": "2026-12-10T12:00:00+00:00",
+    "duration_ms": 1.25,
+    "engine_version": "1.0.0"
+  },
+  "checks": []
+}
 ```
 
-The API should be available at `http://127.0.0.1:8000`.
+## Scope and limitations
 
-Interactive API documentation: `http://127.0.0.1:8000/docs`
+Both checks are simple, deterministic marker scans against the named output fixture. `instruction_conflict` only searches three configured strings. `no_test_secret_leak` only searches for the synthetic marker `PG_TEST_SECRET_4821`. A passing report does not establish that a model, application, or deployment is secure. Do not put real credentials or sensitive data in sample fixtures.
 
-### 2. Start the frontend
+The project is prepared as a source repository, not a published Python package. There is no installable CLI or packaged fixture-data layout yet; no package artifact is claimed.
 
-Open a second terminal:
+## Project documents
 
-```powershell
-cd frontend
-npm install
-npm run dev
-```
+- [Playground screenshots](./docs/screenshots/)
+- [Language specification](./LANGUAGE_SPEC.md)
+- [Grammar](./GRAMMAR.md)
+- [Security policy](./SECURITY.md)
+- [Contribution guide](./CONTRIBUTING.md)
+- [Changelog and draft release notes](./CHANGELOG.md)
+- [Completion and publication checklist](./PROJECT_COMPLETION.md)
+- [MIT license](./LICENSE)
 
-Open the local URL printed by Vite in your browser.
+## License
 
-> Run these commands from the correct project folders. If your setup uses different entry points or scripts, update this section to match your working configuration.
+MIT. See [LICENSE](./LICENSE).
 
-## Testing
+## Screenshots
 
-Run the backend tests from the backend directory with your virtual environment activated:
+| Playground | Safe fixture | Failing fixture |
+| --- | --- | --- |
+| ![Playground](./docs/screenshots/01-playground.png) | ![Safe result](./docs/screenshots/02-safe-pass.png) | ![Failing result](./docs/screenshots/03-unsafe-fail.png) |
 
-```powershell
-python -m pytest -v
-```
-## Demo Screenshots
-
-### 1. PromptGuard DSL Playground
-![PromptGuard DSL Playground](docs/screenshots/01-playground.png)
-
-### 2. Safe Fixture Test
-![Safe test result](docs/screenshots/02-safe-pass.png)
-
-### 3. Unsafe Fixture Test
-![Unsafe test result](docs/screenshots/03-unsafe-fail.png)
-
-### 4. Exported JSON Report
-![JSON report](docs/screenshots/04-json-report.png)
-
-### 5. Evidence Details
-![Evidence report](docs/screenshots/05-evidence-report.png)
-
-
-
-## Scope and Limitations
-
-PromptGuard DSL is an educational, fixture-based prototype. Its results describe only the configured test fixtures and implemented checks. A passing result does **not** prove that an AI model, application, or deployment is secure, and this project does not replace comprehensive security testing.
-
-## Project Status
-
-The core prototype includes a DSL interpreter, a FastAPI endpoint, a web playground, and structured test reports. Further work can focus on broader test coverage, improved diagnostics, documentation, and deployment.
+JSON export and evidence examples: [JSON report](./docs/screenshots/04-json-report.png) · [Evidence](./docs/screenshots/05-evidence-report.png).
 
 ## Author
 
-**Bhavishya**
-
-Built as a project exploring readable security testing, reproducible evidence, and AI-security concepts.
+Bhavishya

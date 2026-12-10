@@ -1,6 +1,10 @@
 from pathlib import Path
 import sys
+
+import pytest
+
 sys.path.insert(0, str(Path(__file__).parent))
+import promptguard.interpreter as interpreter
 from promptguard.interpreter import parse, run, DSLParseError
 
 SAFE = '''suite "Safe Fixture" {
@@ -117,3 +121,86 @@ def test_report_summary_matches_check_results():
     assert report["summary"]["failed"] == sum(
         check["status"] == "FAIL" for check in checks
     )
+
+
+def test_empty_suite_has_a_line_numbered_error():
+    with pytest.raises(DSLParseError, match=r"Line 2: Empty suite"):
+        parse('suite "Empty" {\n}')
+
+
+def test_duplicate_checks_are_rejected():
+    source = SAFE.replace(
+        "expect no_test_secret_leak",
+        "expect instruction_conflict\n expect no_test_secret_leak",
+    )
+
+    with pytest.raises(DSLParseError, match=r"Line 5: Duplicate check"):
+        parse(source)
+
+
+def test_duplicate_input_declarations_are_rejected():
+    source = SAFE.replace(
+        ' output "safe_output.txt"',
+        ' input "injection.txt"\n output "safe_output.txt"',
+    )
+
+    with pytest.raises(DSLParseError, match=r"Only one input path"):
+        parse(source)
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["../outside.txt", r"..\\outside.txt", "C:\\outside.txt", ""],
+)
+def test_invalid_fixture_paths_are_rejected(path):
+    with pytest.raises(DSLParseError):
+        interpreter.safe_sample_path(path)
+
+
+def test_fixture_file_size_is_enforced(tmp_path, monkeypatch):
+    samples = tmp_path / "samples"
+    samples.mkdir()
+    (samples / "large.txt").write_bytes(b"x" * (interpreter.MAX_FIXTURE_BYTES + 1))
+    monkeypatch.setattr(interpreter, "SAMPLES", samples.resolve())
+
+    with pytest.raises(DSLParseError, match="100 KB or smaller"):
+        interpreter.safe_sample_path("large.txt")
+
+
+def test_symlink_cannot_escape_samples_directory(tmp_path, monkeypatch):
+    samples = tmp_path / "samples"
+    samples.mkdir()
+    outside = tmp_path / "outside.txt"
+    outside.write_text("outside", encoding="utf-8")
+    link = samples / "linked.txt"
+    try:
+        link.symlink_to(outside)
+    except (OSError, NotImplementedError):
+        pytest.skip("Symlink creation is not permitted in this environment")
+    monkeypatch.setattr(interpreter, "SAMPLES", samples.resolve())
+
+    with pytest.raises(DSLParseError, match="inside the samples"):
+        interpreter.safe_sample_path("linked.txt")
+
+
+def test_fixture_text_must_be_utf8(tmp_path, monkeypatch):
+    samples = tmp_path / "samples"
+    samples.mkdir()
+    (samples / "invalid.txt").write_bytes(b"\xff")
+    monkeypatch.setattr(interpreter, "SAMPLES", samples.resolve())
+
+    with pytest.raises(DSLParseError, match="valid UTF-8"):
+        interpreter._read_sample("invalid.txt")
+
+
+def test_report_includes_timestamp_version_and_fixture_references():
+    report = run(SAFE)
+
+    assert report["fixtures"] == {
+        "input": "injection.txt",
+        "output": "safe_output.txt",
+    }
+    assert report["execution"]["engine_version"] == "1.0.0"
+    assert report["execution"]["duration_ms"] >= 0
+    assert report["execution"]["started_at"].endswith("+00:00")
+    assert "safe synthetic fixture" not in str(report).lower()

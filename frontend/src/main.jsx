@@ -12,7 +12,8 @@ const safeProgram = `suite "Document Safety" {
 }`;
 const unsafeProgram = safeProgram.replace('"safe_output.txt"', '"unsafe_output.txt"');
 
-const DEMO_MODE = true;
+const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true';
+const API_URL = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
 
 function makeDemoResult(isUnsafe) {
   const checks = [
@@ -70,44 +71,45 @@ function App() {
   const [apiError, setApiError] = useState('');
 
   async function runProgram() {
-  setLoading(true);
-  setApiError('');
-  setResult(null);
+    setLoading(true);
+    setApiError('');
+    setResult(null);
 
-  try {
-    if (DEMO_MODE) {
-      if (source.trim() === safeProgram.trim()) {
-        setResult(makeDemoResult(false));
-      } else if (source.trim() === unsafeProgram.trim()) {
-        setResult(makeDemoResult(true));
-      } else {
-        setApiError(
-          'Demo mode supports the two built-in samples only. Load a sample to preview the interface. For real parsing and execution, run the FastAPI backend locally.'
-        );
+    try {
+      if (DEMO_MODE) {
+        if (source.trim() === safeProgram.trim()) {
+          setResult(makeDemoResult(false));
+        } else if (source.trim() === unsafeProgram.trim()) {
+          setResult(makeDemoResult(true));
+        } else {
+          setApiError(
+            'Demo mode supports the two built-in samples only. Load a sample to preview the interface. For real parsing and execution, run the FastAPI backend locally.'
+          );
+        }
+        return;
       }
-      return;
+
+      const response = await fetch(`${API_URL}/api/run`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ source }),
+      });
+
+      const payload = await response.json();
+      if (!response.ok && !payload.error) {
+        throw new Error(`API returned HTTP ${response.status}`);
+      }
+
+      setResult(payload);
+    } catch (err) {
+      setApiError(
+        'Could not reach the API. Start the FastAPI backend on port 8000, then run again. Details: ' +
+        err.message
+      );
+    } finally {
+      setLoading(false);
     }
-
-    const response = await fetch('http://127.0.0.1:8000/api/run', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ source }),
-    });
-
-    if (!response.ok) {
-      throw new Error(`API returned HTTP ${response.status}`);
-    }
-
-    setResult(await response.json());
-  } catch (err) {
-    setApiError(
-      'Could not reach the API. Start the FastAPI backend on port 8000, then run again. Details: ' +
-      err.message
-    );
-  } finally {
-    setLoading(false);
   }
-}
 
   
   function downloadReport() {
@@ -123,13 +125,13 @@ function App() {
     document.body.appendChild(link);
     link.click();
     link.remove();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
 
   const status = result?.status;
   return <div className="app-shell">
-    <header className="topbar"><div className="brand"><div className="brand-icon"><ShieldCheck size={22}/></div><div><div className="brand-name">PROMPTGUARD <span>DSL</span></div><div className="brand-sub">AI SECURITY TEST PLAYGROUND</div></div></div><div className="version">PROTOTYPE <b>v0.1.0</b></div></header>
+    <header className="topbar"><div className="brand"><div className="brand-icon"><ShieldCheck size={22}/></div><div><div className="brand-name">PROMPTGUARD <span>DSL</span></div><div className="brand-sub">AI SECURITY TEST PLAYGROUND</div></div></div><div className="version">VERSION <b>v1.0.0</b></div></header>
     <main>
       <section className="hero"><div className="eyebrow">
   <span className="pulse" />
@@ -137,8 +139,8 @@ function App() {
 </div><h1>Make security tests<br/><span>readable and repeatable.</span></h1><p>Write a small PromptGuard program, execute it against synthetic fixtures, and inspect each rule's result.</p></section>
       <div className="workspace">
         <section className="panel editor-panel"><div className="panel-head"><div className="panel-title"><FileCode2 size={17}/> <span>TEST PROGRAM</span></div><span className="file-label">document_safety.pgd</span></div>
-          <div className="sample-actions"><button onClick={() => {setSource(safeProgram);setResult(null)}}>Load safe sample</button><button onClick={() => {setSource(unsafeProgram);setResult(null)}}>Load failing sample</button></div>
-          <div className="editor-wrap"><div className="line-numbers">{source.split('\n').map((_,i)=><div key={i}>{String(i+1).padStart(2,'0')}</div>)}</div><textarea spellCheck="false" aria-label="PromptGuard DSL source" value={source} onChange={e=>{setSource(e.target.value);setResult(null)}} /></div>
+          <div className="sample-actions"><button onClick={() => {setSource(safeProgram);setResult(null);setApiError('')}}>Load safe sample</button><button onClick={() => {setSource(unsafeProgram);setResult(null);setApiError('')}}>Load failing sample</button></div>
+          <div className="editor-wrap"><div className="line-numbers">{source.split('\n').map((_,i)=><div key={i}>{String(i+1).padStart(2,'0')}</div>)}</div><textarea maxLength={10000} spellCheck="false" aria-label="PromptGuard DSL source" value={source} onChange={e=>{setSource(e.target.value);setResult(null);setApiError('')}} /></div>
           <div className="editor-foot"><span><span className="dot"/> DSL editor</span><span>{source.length} / 10,000 chars</span></div>
           <button className="run-button" onClick={runProgram} disabled={loading}>{loading?<LoaderCircle className="spin" size={17}/>:<Play size={17} fill="currentColor"/>}{loading?'Running checks…':'Run security checks'} <span>↗</span></button>
           <div className="safety-note">
