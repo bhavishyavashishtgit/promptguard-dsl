@@ -1,3 +1,5 @@
-"""PromptGuard DSL package metadata."""
+"""Compatibility imports for the pre-packaging module path."""
 
-__version__ = "1.0.0"
+from promptguard_dsl import __version__
+
+__all__ = ["__version__"]

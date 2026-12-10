@@ -27,7 +27,7 @@ Starts the only suite. The suite name is included in the report.
 
 ### `input "path"` and `output "path"`
 
-Refer to files under the repository's `samples/` directory. The input fixture is validated and its character count is reported; checks currently inspect only the output fixture. Paths must be relative, may use subdirectories, and must resolve to regular files contained within `samples/`. Empty, absolute, drive-qualified, dot-segment, traversal, missing, and out-of-root symlink references are rejected. Each fixture must be valid UTF-8 and no larger than 100 KB.
+Refer to files bundled under `backend/promptguard_dsl/data/samples/` in the source checkout. When installed, the interpreter resolves the same fixtures from the `promptguard_dsl` package data. DSL fixture paths remain relative to that samples directory and may use subdirectories; they do not refer to arbitrary repository or host files. The input fixture is validated and its character count is reported; checks currently inspect only the output fixture. Paths must resolve to regular files contained within the samples directory. Empty, absolute, drive-qualified, dot-segment, traversal, missing, and out-of-directory symlink references are rejected. Each fixture must be valid UTF-8 and no larger than 100 KB.
 
 ### `expect check_name`
 

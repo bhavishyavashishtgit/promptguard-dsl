@@ -5,11 +5,12 @@ Thanks for helping improve PromptGuard DSL. The project is an educational fixtur
 ## Development setup
 
 1. Install Python 3.11+ and Node.js 22+.
-2. From the repository root, create and populate the backend environment:
+2. From the repository root, create the backend environment, install the API/test dependencies, and install the core package from the checkout:
 
    ```powershell
    python -m venv backend\.venv
    backend\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+   backend\.venv\Scripts\python.exe -m pip install .
    ```
 
 3. Start the API and playground in separate terminals:
@@ -20,6 +21,8 @@ Thanks for helping improve PromptGuard DSL. The project is an educational fixtur
    npm ci
    npm run dev
    ```
+
+The core distribution is named `promptguard-dsl`, imports as `promptguard_dsl`, and provides the `promptguard` CLI. Installing it does not install FastAPI or Uvicorn; those are included in `backend\requirements.txt` for the local API. The GitHub Pages build runs in simulated demo mode and does not use a hosted API.
 
 ## Checks before a pull request
 

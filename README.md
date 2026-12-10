@@ -16,14 +16,14 @@ PromptGuard DSL lets developers describe checks against local synthetic input an
 ## Project layout
 
 ```text
-backend/                 FastAPI application, interpreter, and pytest suite
+backend/                 Python package, FastAPI application, and pytest suite
+  promptguard_dsl/       Installable interpreter package and bundled fixtures
 docs/                    Screenshots and supporting visual assets
 frontend/                React + Vite playground
-samples/                 Synthetic fixture files read by the interpreter
 .github/workflows/       Static GitHub Pages build and deployment
 ```
 
-The backend resolves fixtures from the repository's `samples/` directory. Only local files are read; fixture content is not included in reports.
+The interpreter resolves fixtures from `backend/promptguard_dsl/data/samples/`, which is included as package data. Only those bundled fixtures are read; fixture content is not included in reports.
 
 ## Quick start (Windows PowerShell)
 
@@ -40,6 +40,25 @@ backend\.venv\Scripts\python.exe -m uvicorn main:app --app-dir backend --reload
 ```
 
 The API listens at `http://127.0.0.1:8000`. Health check: `http://127.0.0.1:8000/api/health`; interactive API docs: `http://127.0.0.1:8000/docs`.
+
+### Python CLI
+
+The PyPI distribution name is `promptguard-dsl`, the Python import package is `promptguard_dsl`, and the installed command is `promptguard`. The core package contains the interpreter, CLI, and bundled fixtures; it does not install FastAPI or Uvicorn.
+
+To build and install a local wheel from the repository root in Windows PowerShell:
+
+```powershell
+python -m pip wheel --no-deps --wheel-dir dist .
+python -m pip install .\dist\promptguard_dsl-1.0.0-py3-none-any.whl
+promptguard --version
+promptguard validate example.pgd
+promptguard run example.pgd
+promptguard report example.pgd --format json
+```
+
+Replace `example.pgd` with the path to your DSL source file. `validate` checks syntax and bundled fixture references without executing checks. `run` prints a summary; `report` writes the existing JSON report to stdout. Fixture access remains limited to the packaged samples.
+
+The commands above use a wheel built from this checkout; they do not install from PyPI. PyPI publication has not been confirmed. For the separate local FastAPI application, install `backend\requirements.txt`, which provides API and test dependencies; those dependencies are not added by installing the core wheel.
 
 ### Frontend
 
@@ -108,7 +127,7 @@ Successful runs return `PASS` or `FAIL`, per-check evidence, fixture references,
 
 Both checks are simple, deterministic marker scans against the named output fixture. `instruction_conflict` only searches three configured strings. `no_test_secret_leak` only searches for the synthetic marker `PG_TEST_SECRET_4821`. A passing report does not establish that a model, application, or deployment is secure. Do not put real credentials or sensitive data in sample fixtures.
 
-The project is prepared as a source repository, not a published Python package. There is no installable CLI or packaged fixture-data layout yet; no package artifact is claimed.
+The repository has Python package metadata, bundled fixture data, and a console CLI. The v1.0.0 GitHub Release is published; publication of a Python package artifact to PyPI has not been confirmed.
 
 ## Project documents
 
@@ -117,8 +136,8 @@ The project is prepared as a source repository, not a published Python package. 
 - [Grammar](./GRAMMAR.md)
 - [Security policy](./SECURITY.md)
 - [Contribution guide](./CONTRIBUTING.md)
-- [Changelog and draft release notes](./CHANGELOG.md)
-- [Completion and publication checklist](./PROJECT_COMPLETION.md)
+- [Changelog and release notes](./CHANGELOG.md)
+- [Completion and packaging status](./PROJECT_COMPLETION.md)
 - [MIT license](./LICENSE)
 
 ## License

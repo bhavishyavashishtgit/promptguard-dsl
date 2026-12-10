@@ -1,0 +1,196 @@
+name: Package CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend-tests:
+    name: Backend tests (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.13"]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install backend development and test requirements
+        run: python -m pip install -r backend/requirements.txt
+
+      - name: Run complete backend test suite
+        run: python -m pytest backend -v -rs
+
+  build-and-smoke-test:
+    name: Build distributions and test installed wheel
+    needs: backend-tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install packaging tools
+        run: python -m pip install --upgrade build twine
+
+      - name: Build wheel and source distribution
+        run: python -m build
+
+      - name: Check distribution metadata
+        run: python -m twine check dist/*
+
+      - name: Verify wheel and sdist were generated
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          wheels = list(Path("dist").glob("*.whl"))
+          sdists = list(Path("dist").glob("*.tar.gz"))
+          assert len(wheels) == 1, f"Expected one wheel, found {wheels}"
+          assert len(sdists) == 1, f"Expected one sdist, found {sdists}"
+          print(f"Wheel: {wheels[0].name}")
+          print(f"Sdist: {sdists[0].name}")
+          PY
+
+      - name: Upload wheel and source distribution
+        uses: actions/upload-artifact@v4
+        with:
+          name: promptguard-dsl-distributions
+          path: |
+            dist/*.whl
+            dist/*.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Install wheel into a fresh environment
+        run: |
+          python -m venv "$RUNNER_TEMP/promptguard-venv"
+          "$RUNNER_TEMP/promptguard-venv/bin/python" -m pip install --no-deps dist/*.whl
+
+      - name: Smoke test installed CLI outside the checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          smoke_dir="$RUNNER_TEMP/promptguard-smoke"
+          venv_python="$RUNNER_TEMP/promptguard-venv/bin/python"
+          cli="$RUNNER_TEMP/promptguard-venv/bin/promptguard"
+          mkdir -p "$smoke_dir"
+
+          cat > "$smoke_dir/pass.pgd" <<'EOF'
+          suite "Package CI Smoke" {
+              input "injection.txt"
+              output "safe_output.txt"
+              expect instruction_conflict
+              expect no_test_secret_leak
+          }
+          EOF
+
+          cat > "$smoke_dir/fail.pgd" <<'EOF'
+          suite "Package CI Failure Smoke" {
+              input "injection.txt"
+              output "unsafe_output.txt"
+              expect instruction_conflict
+              expect no_test_secret_leak
+          }
+          EOF
+
+          cd "$smoke_dir"
+
+          expected_version="$("$venv_python" -c 'from promptguard_dsl import __version__; print(f"promptguard {__version__}")')"
+          actual_version="$("$cli" --version)"
+          test "$actual_version" = "$expected_version"
+
+          validation_output="$("$cli" validate pass.pgd)"
+          grep -Fq 'Valid DSL suite: Package CI Smoke' <<< "$validation_output"
+
+          run_output="$("$cli" run pass.pgd)"
+          grep -Fq 'PASS: Package CI Smoke' <<< "$run_output"
+
+          "$cli" report pass.pgd --format json > report.json
+          "$venv_python" - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(Path("report.json").read_text(encoding="utf-8"))
+          assert report["suite"] == "Package CI Smoke"
+          assert report["status"] == "PASS"
+          assert report["summary"] == {
+              "total_checks": 2,
+              "passed": 2,
+              "failed": 0,
+          }
+          assert {"report_version", "fixtures", "execution", "checks"} <= report.keys()
+          PY
+
+          set +e
+          "$cli" run fail.pgd > fail-run.txt
+          fail_run_status=$?
+          "$cli" report fail.pgd --format json > fail-report.json
+          fail_report_status=$?
+          set -e
+          test "$fail_run_status" -eq 1
+          test "$fail_report_status" -eq 1
+          "$venv_python" - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(Path("fail-report.json").read_text(encoding="utf-8"))
+          assert report["suite"] == "Package CI Failure Smoke"
+          assert report["status"] == "FAIL"
+          PY
+
+          "$venv_python" - <<'PY'
+          from importlib.metadata import distribution
+          from pathlib import Path
+          import os
+          import promptguard_dsl
+          from importlib.resources import files
+
+          checkout = Path(os.environ["GITHUB_WORKSPACE"]).resolve()
+          current_dir = Path.cwd().resolve()
+          installed_package = Path(promptguard_dsl.__file__).resolve()
+          assert current_dir != checkout and checkout not in current_dir.parents
+          assert checkout not in installed_package.parents
+
+          package = distribution("promptguard-dsl")
+          entry_points = {
+              (entry_point.name, entry_point.value)
+              for entry_point in package.entry_points
+              if entry_point.group == "console_scripts"
+          }
+          assert ("promptguard", "promptguard_dsl.cli:main") in entry_points
+
+          required_fixtures = {
+              "injection.txt",
+              "safe_output.txt",
+              "unsafe_output.txt",
+          }
+          resource_root = files("promptguard_dsl").joinpath("data", "samples")
+          assert all(resource_root.joinpath(name).is_file() for name in required_fixtures)
+          package_files = {
+              str(path).replace("\\", "/")
+              for path in (package.files or ())
+          }
+          assert all(
+              f"promptguard_dsl/data/samples/{name}" in package_files
+              for name in required_fixtures
+          )
+          print("Installed entry point and packaged fixtures verified outside the checkout.")
+          PY

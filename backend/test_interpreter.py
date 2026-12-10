@@ -4,8 +4,8 @@ import sys
 import pytest
 
 sys.path.insert(0, str(Path(__file__).parent))
-import promptguard.interpreter as interpreter
-from promptguard.interpreter import parse, run, DSLParseError
+import promptguard_dsl.interpreter as interpreter
+from promptguard_dsl.interpreter import parse, run, DSLParseError
 
 SAFE = '''suite "Safe Fixture" {
  input "injection.txt"
@@ -20,6 +20,23 @@ def test_parse_valid_program():
 
 def test_safe_fixture_passes():
     assert run(SAFE)['status'] == 'PASS'
+
+
+def test_packaged_fixture_data_is_resolved_from_the_package():
+    package_samples = (
+        Path(interpreter.__file__).resolve().parent / "data" / "samples"
+    ).resolve()
+
+    assert interpreter.SAMPLES == package_samples
+    assert interpreter.safe_sample_path("injection.txt").parent == package_samples
+    assert run(SAFE)["status"] == "PASS"
+
+
+def test_packaged_fixture_root_rejects_escape_paths():
+    for path in ("../README.md", r"..\README.md", "C:\\outside.txt"):
+        with pytest.raises(DSLParseError):
+            interpreter.safe_sample_path(path)
+
 
 def test_unsafe_fixture_fails():
     result = run(UNSAFE)

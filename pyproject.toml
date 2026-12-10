@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "promptguard-dsl"
+dynamic = ["version"]
+description = "A fixture-based language for educational AI-security tests"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = []
+
+[project.scripts]
+promptguard = "promptguard_dsl.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "backend"}
+
+[tool.setuptools.packages.find]
+where = ["backend"]
+include = ["promptguard_dsl*"]
+
+[tool.setuptools.package-data]
+promptguard_dsl = ["data/samples/*.txt", "data/samples/README.md"]
+
+[tool.setuptools.dynamic]
+version = {attr = "promptguard_dsl.__version__"}

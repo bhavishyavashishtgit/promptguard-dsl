@@ -2,9 +2,9 @@
 
 ## Scope
 
-PromptGuard DSL is an educational local-fixture interpreter. It reads fixture files only from `samples/`, does not call an AI model, and does not provide comprehensive prompt-injection or data-loss-prevention detection. Do not treat a passing report as a security assurance.
+PromptGuard DSL is an educational local-fixture interpreter. In a source checkout, it reads bundled fixtures from `backend/promptguard_dsl/data/samples/`; an installed package reads its bundled package data. It does not call an AI model and does not provide comprehensive prompt-injection or data-loss-prevention detection. Do not treat a passing report as a security assurance.
 
-The interpreter rejects fixture paths that escape `samples/` and limits fixtures to 100 KB. These safeguards do not make untrusted repository code or an untrusted host safe to run.
+The interpreter rejects fixture paths that escape the bundled samples directory and limits fixtures to 100 KB. These safeguards do not make untrusted repository code or an untrusted host safe to run.
 
 ## Reporting a vulnerability
 
@@ -14,4 +14,4 @@ Do not include real credentials, personal information, or other sensitive fixtur
 
 ## Supported versions
 
-The initial 1.0.0 release candidate is the only version under preparation. A published support policy will be established when a release is approved.
+The v1.0.0 GitHub Release is published. Publication of the Python distribution to PyPI has not been confirmed. A supported-version policy will be established separately.
